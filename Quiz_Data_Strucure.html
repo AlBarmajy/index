@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار هياكل البيانات التفاعلي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        }
+
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .option-btn.correct {
+            background-color: #d1fae5;
+            color: #065f46;
+            border-color: #065f46;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border-color: #991b1b;
+            font-weight: bold;
+        }
+
+        .option-btn:disabled {
+            opacity: 0.8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-900 min-h-screen flex items-center justify-center p-4" dir="ltr">
+
+    <!-- 
+    Chosen Palette: Calm Harmony (bg-gray-50, text-gray-900, primary accent bg-indigo-600, correct bg-green-100/text-green-700, incorrect bg-red-100/text-red-700)
+    Application Structure Plan: The source report is a static Q&A list. To make this "consumable and explorable" interactively, the best structure is a thematic interactive quiz. The flow is: 1) Intro screen with a "Start" button. 2) A one-question-at-a-time quiz interface, which is better for user focus. Users get immediate feedback (correct/incorrect) after each selection. 3) A final results screen showing a score, a Chart.js donut chart visualizing correct vs. incorrect, and a review section. This structure transforms passive content into an active learning tool, directly addressing the goals of understanding and synthesis.
+    Visualization & Content Choices:
+    - Info: Quiz questions. Goal: Test. Method: HTML/JS one-at-a-time display. Interaction: Clickable buttons. Justification: Focuses user, intuitive interaction. Library: JS.
+    - Info: Answer feedback. Goal: Inform. Method: Dynamic HTML text block. Interaction: Appears on click. Justification: Immediate reinforcement. Library: JS.
+    - Info: Final Score. Goal: Summarize. Method: Donut Chart. Interaction: Generated on completion, hover tooltips. Justification: Clear, simple visual summary of performance. Library: Chart.js (Canvas).
+    - Info: Question Review. Goal: Explore/Understand. Method: Dynamically generated HTML list. Interaction: User can read all Q&A post-quiz. Justification: Allows user to review mistakes and reinforce correct answers. Library: JS.
+    CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+
+    <main class="container mx-auto max-w-2xl bg-white p-6 sm:p-8 rounded-2xl shadow-lg w-full">
+
+        <section id="intro-section">
+            <h1 class="text-3xl font-bold text-center text-indigo-700 mb-4">اختبار هياكل البيانات التفاعلي</h1>
+            <p class="text-center text-gray-700 text-lg mb-8" dir="rtl">
+                مرحبًا بك! هذا التطبيق يحول تقرير الأسئلة والأجوبة الثابت إلى اختبار تفاعلي. اختبر معرفتك بهياكل
+                البيانات، واحصل على نتيجة فورية، وراجع إجاباتك.
+            </p>
+            <button id="start-btn"
+                class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg text-lg hover:bg-indigo-700 transition-colors duration-200">
+                ابدأ الاختبار
+            </button>
+        </section>
+
+        <section id="quiz-section" class="hidden">
+            <div id="quiz-header" class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-indigo-700">سؤال في هياكل البيانات</h2>
+                <p id="question-counter" class="text-gray-600 font-medium text-lg"></p>
+            </div>
+
+            <h3 id="question-text" class="text-2xl font-semibold mb-6 text-gray-900" style="line-height: 1.6;"></h3>
+
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+            </div>
+
+            <div id="feedback-container" class="mt-6 text-lg font-medium text-center"></div>
+
+            <button id="next-btn"
+                class="hidden w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg text-lg hover:bg-indigo-700 transition-colors duration-200 mt-8">
+                السؤال التالي
+            </button>
+        </section>
+
+        <section id="results-section" class="hidden">
+            <h2 class="text-3xl font-bold text-center text-indigo-700 mb-4">اكتمل الاختبار!</h2>
+            <p id="score-text" class="text-center text-gray-900 text-2xl font-semibold mb-6"></p>
+
+            <div class="chart-container mb-8">
+                <canvas id="results-chart"></canvas>
+            </div>
+
+            <h3 class="text-2xl font-bold text-gray-900 mb-4" dir="rtl">مراجعة الأسئلة:</h3>
+            <div id="review-container" class="mt-4 space-y-6" dir="rtl">
+            </div>
+
+            <button id="restart-btn"
+                class="w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg text-lg hover:bg-indigo-700 transition-colors duration-200 mt-8">
+                أعد الاختبار
+            </button>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const quizData = [
+                {
+                    question: "Stacks can be implemented using …",
+                    options: ["a. Graph", "b. Queue", "c. Tree", "d. Array or Linked List"],
+                    correct: "d. Array or Linked List"
+                },
+                {
+                    question: "Enqueue adds an element …",
+                    options: ["a. Anywhere", "b. To middle", "c. To front", "d. To rear"],
+                    correct: "d. To rear"
+                },
+                {
+                    question: "The contiguous memory model applies to …",
+                    options: ["a. Graphs", "b. Trees", "c. Linked Lists", "d. Arrays"],
+                    correct: "d. Arrays"
+                },
+                {
+                    question: "Which statement best defines a data structure?",
+                    options: ["a. A method to store, organize, and manage data efficiently", "b. A program’s syntax", "c. A compiler module", "d. A way to store data only"],
+                    correct: "a. A method to store, organize, and manage data efficiently"
+                },
+                {
+                    question: "The operation that inserts an element is …",
+                    options: ["a. Display", "b. Peek", "c. Push", "d. Pop"],
+                    correct: "c. Push"
+                },
+                {
+                    question: "Arrays are unsuitable when …",
+                    options: ["a. Random access is needed", "b. Elements < 10", "c. Frequent insertions/deletions occur", "d. All of the above"],
+                    correct: "c. Frequent insertions/deletions occur"
+                },
+                {
+                    question: "Time complexity of enqueue and dequeue = …",
+                    options: ["a. O(n²)", "b. O(1)", "c. O(log n)", "d. O(n)"],
+                    correct: "b. O(1)"
+                },
+                {
+                    question: "Arrays, stacks, and queues are examples of …",
+                    options: ["a. Linear structures", "b. Primitive types", "c. Non-linear structures", "d. Dynamic structures"],
+                    correct: "a. Linear structures"
+                },
+                {
+                    question: "A closing parenthesis causes …",
+                    options: ["a. Stack clearing", "b. Skip", "c. Push again", "d. Pop until matching opening"],
+                    correct: "d. Pop until matching opening"
+                },
+                {
+                    question: "Infix-to-Postfix conversion requires tracking operator precedence using …",
+                    options: ["a. Queue", "b. Array", "c. Tree", "d. Stack"],
+                    correct: "d. Stack"
+                }
+            ];
+
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let userAnswers = [];
+            let resultsChartInstance = null;
+
+            const introSection = document.getElementById('intro-section');
+            const quizSection = document.getElementById('quiz-section');
+            const resultsSection = document.getElementById('results-section');
+
+            const startBtn = document.getElementById('start-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const restartBtn = document.getElementById('restart-btn');
+
+            const questionCounter = document.getElementById('question-counter');
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('feedback-container');
+
+            const scoreText = document.getElementById('score-text');
+            const reviewContainer = document.getElementById('review-container');
+            const chartCanvas = document.getElementById('results-chart');
+
+            function startQuiz() {
+                introSection.classList.add('hidden');
+                resultsSection.classList.add('hidden');
+                quizSection.classList.remove('hidden');
+
+                currentQuestionIndex = 0;
+                score = 0;
+                userAnswers = [];
+                if (resultsChartInstance) {
+                    resultsChartInstance.destroy();
+                }
+
+                loadQuestion();
+            }
+
+            function loadQuestion() {
+                const question = quizData[currentQuestionIndex];
+
+                questionCounter.textContent = `Question ${currentQuestionIndex + 1} of ${quizData.length}`;
+                questionText.textContent = question.question;
+
+                optionsContainer.innerHTML = '';
+                feedbackContainer.innerHTML = '';
+                nextBtn.classList.add('hidden');
+
+                question.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.dataset.answer = option;
+                    button.className = "option-btn w-full text-left p-4 border-2 border-gray-300 rounded-lg text-lg hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300";
+                    button.addEventListener('click', () => selectAnswer(option, button));
+                    optionsContainer.appendChild(button);
+                });
+            }
+
+            function selectAnswer(selectedAnswer, buttonEl) {
+                Array.from(optionsContainer.children).forEach(btn => {
+                    btn.disabled = true;
+                });
+
+                const question = quizData[currentQuestionIndex];
+                const isCorrect = selectedAnswer === question.correct;
+
+                userAnswers.push({
+                    question: question.question,
+                    selected: selectedAnswer,
+                    correct: question.correct,
+                    isCorrect: isCorrect
+                });
+
+                if (isCorrect) {
+                    score++;
+                    buttonEl.classList.add('correct');
+                    feedbackContainer.innerHTML = '<p class="text-green-700" dir="rtl">إجابة صحيحة!</p>';
+                } else {
+                    buttonEl.classList.add('incorrect');
+                    feedbackContainer.innerHTML = `<p class="text-red-700" dir="rtl">إجابة خاطئة. الإجابة الصحيحة هي: ${question.correct}</p>`;
+                    Array.from(optionsContainer.children).forEach(btn => {
+                        if (btn.dataset.answer === question.correct) {
+                            btn.classList.add('correct');
+                        }
+                    });
+                }
+
+                nextBtn.classList.remove('hidden');
+            }
+
+            function nextQuestion() {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }
+
+            function showResults() {
+                quizSection.classList.add('hidden');
+                resultsSection.classList.remove('hidden');
+
+                scoreText.textContent = `نتيجتك: ${score} من ${quizData.length}`;
+
+                renderResultsChart();
+                renderReview();
+            }
+
+            function renderResultsChart() {
+                if (resultsChartInstance) {
+                    resultsChartInstance.destroy();
+                }
+                const correctAnswers = score;
+                const incorrectAnswers = quizData.length - score;
+
+                const ctx = chartCanvas.getContext('2d');
+                resultsChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['إجابات صحيحة', 'إجابات خاطئة'],
+                        datasets: [{
+                            data: [correctAnswers, incorrectAnswers],
+                            backgroundColor: [
+                                'rgba(16, 185, 129, 0.8)',
+                                'rgba(239, 68, 68, 0.8)'
+                            ],
+                            borderColor: [
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: {
+                                        size: 14,
+                                        family: 'system-ui'
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                rtl: true,
+                                bodyFont: {
+                                    family: 'system-ui'
+                                },
+                                titleFont: {
+                                    family: 'system-ui'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function renderReview() {
+                reviewContainer.innerHTML = '';
+                userAnswers.forEach((answer, index) => {
+                    const reviewEl = document.createElement('div');
+                    reviewEl.className = 'p-4 rounded-lg';
+                    reviewEl.classList.add(answer.isCorrect ? 'bg-green-50' : 'bg-red-50');
+
+                    reviewEl.innerHTML = `
+                        <p class="font-semibold text-lg text-gray-900">${index + 1}. ${answer.question}</p>
+                        <p class="mt-2 ${answer.isCorrect ? 'text-green-800' : 'text-red-800'}">
+                            <span class="font-medium">إجابتك:</span> ${answer.selected}
+                            ${answer.isCorrect ? '<span> (صحيحة)</span>' : '<span> (خاطئة)</span>'}
+                        </p>
+                        ${!answer.isCorrect ? `<p class="mt-1 text-green-800"><span class="font-medium">الإجابة الصحيحة:</span> ${answer.correct}</p>` : ''}
+                    `;
+                    reviewContainer.appendChild(reviewEl);
+                });
+            }
+
+            startBtn.addEventListener('click', startQuiz);
+            nextBtn.addEventListener('click', nextQuestion);
+            restartBtn.addEventListener('click', startQuiz);
+        });
+    </script>
+</body>
+
+</html>
